@@ -11,11 +11,11 @@ Replication package for the M.Sc. Economics dissertation analysing whether the R
 Using 1,736 daily observations across 86 calendar months (1 November 2016 to 29 December 2023), this project evaluates four research questions:
 
 1. **No policy-induced structural break (RQ1).** The March 2018 restriction did not produce a statistically significant structural break in USD/INR volatility ($F = 0.808,\ p = 0.4491$).
-2. **Stable persistence and symmetric shocks (RQ2).** Volatility responds symmetrically to shocks ($\gamma = 0.010,\ p = 0.611$) and is extremely persistent ($\beta = 0.973,\ p < 0.001$). A Likelihood Ratio test confirms parameter constancy across pre- and post-restriction subsamples ($LR = 11.192,\ p = 0.0826$).
+2. **Stable persistence and symmetric shocks (RQ2).** Volatility responds symmetrically to shocks ($\gamma = 0.010,\ p = 0.611$) and is extremely persistent ($\beta = 0.973,\ p < 0.001$). A Likelihood Ratio (LR) test confirms parameter constancy across pre- and post-restriction subsamples ($LR = 11.192,\ p = 0.0826$).
 3. **Ineffective direct spot interventions (RQ3).** Jordà Local Projection impulse responses show no statistically significant or lasting effect of RBI spot interventions on volatility at any horizon from 1 to 12 months (all $p > 0.16$).
-4. **Exogenous regime drivers (RQ4).** A two-regime Markov-Switching GARCH model identifies a persistent **low-volatility regime** ($\mu_1 = 0.243$, expected duration 8.99 months, 69.7% of the sample) and an episodic **high-volatility regime** ($\mu_2 = 0.429$, expected duration 3.80 months, 30.3% of the sample, spanning 6 crisis episodes). Time-Varying Transition Probability (TVTP) logit regressions show that regime switching is significantly linked to global risk appetite (**VIX**, $p = 0.0162$) and **crude oil volatility** ($p = 0.0510$), while the 2018 policy dummy is not significant ($p = 0.2045$).
+4. **Exogenous regime drivers (RQ4).** A two-regime Markov-Switching GARCH (MS-GARCH) model identifies a persistent **low-volatility regime** ($\mu_1 = 0.243$, expected duration 8.99 months, 69.7% of the sample) and an episodic **high-volatility regime** ($\mu_2 = 0.429$, expected duration 3.80 months, 30.3% of the sample, spanning 6 crisis episodes). Time-Varying Transition Probability (TVTP) logit regressions show that regime switching is significantly linked to global risk appetite (**VIX**, $p = 0.0162$) and **crude oil volatility** ($p = 0.0510$), while the 2018 policy dummy is not significant ($p = 0.2045$).
 
-> **Core policy implication:** Domestic currency futures restrictions and central bank spot interventions do not appear to alter the underlying volatility regime of the rupee, which is predominantly governed by global macroeconomic shocks.
+> **Core policy implication:** Domestic currency futures restrictions and central bank spot interventions do not appear to alter the underlying volatility regime of the rupee, which is predominantly governed by global macroeconomic shocks and international financial spillovers.
 
 ---
 
@@ -44,7 +44,11 @@ Using 1,736 daily observations across 86 calendar months (1 November 2016 to 29 
 │   ├── README.md                                # Series, Bloomberg tickers and expected file names
 │   ├── raw/                                     # Raw input files (not distributed)
 │   └── processed/                               # Derived datasets (daily_returns.csv, monthly_vol.csv, lp_dataset.csv, ...)
-├── figures/                                     # Exported charts (Figures 1.1 to 4.4)
+├── figures/
+│   ├── rq1/                                     # Structural break figures (1.1 to 1.4)
+│   ├── rq2/                                     # EGARCH and stability figures (2.1 to 2.4)
+│   ├── rq3/                                     # Local projection figures (3.1 to 3.4)
+│   └── rq4/                                     # Markov-switching and TVTP figures (4.1 to 4.4)
 ├── outputs/                                     # Statistical tables and CSV outputs from each stage
 ├── paper/                                       # The dissertation (dissertation.docx)
 ├── requirements.txt                             # Python package dependencies
@@ -55,30 +59,120 @@ Using 1,736 daily observations across 86 calendar months (1 November 2016 to 29 
 
 ---
 
-## 📊 Which Code Produces Which Result
+## 📊 Code, Research Questions and Figures
 
-| Code file | Econometric method | Dissertation exhibit |
-| :--- | :--- | :--- |
-| `stage1_data_construction.py` | Data cleaning, log returns ($R_t$), monthly realised volatility ($\sigma_m$) | **Table 1.1 & Figure 1.1:** Descriptive statistics and time series plots |
-| `stage11_stationarity_tests.py` | Augmented Dickey-Fuller (ADF) and KPSS tests | **Table 1.2 & Figure 1.2:** Unit root and stationarity diagnostics |
-| `stage12_chow_test.py` | Chow policy break test ($F = 0.808,\ p = 0.4491$) | **Table 1.3 & Figure 1.3:** Chow break test regressions |
-| `stage13_search_for_unknown_breaks.py` | Dynamic programming and BIC search for endogenous breaks | **Figure 1.4:** Endogenous variance break search |
-| `stage21_baseline_egarch.py` | Full-sample EGARCH(1,1), Student's $t$ innovations | **Table 2.1 & Figure 2.1:** Baseline parameters and news impact curve |
-| `stage22_subsample_estimation.py` | Subsample EGARCH(1,1), pre vs post March 2018 | **Table 2.2 & Figure 2.2:** Subsample parameter comparison |
-| `stage23_parameter_tests.py` | Tests of asymmetry ($\gamma = 0$) and persistence ($\beta = 1$) | **Figure 2.3:** Point estimates and 95% confidence intervals |
-| `stage24_likelihood_ratio_test.py` | Likelihood Ratio test of joint parameter stability ($LR = 11.192,\ p = 0.0826$) | **Table 2.3 & Figure 2.4:** Log-likelihood curves and stability test |
-| `stage31_local_projection_dataset.py` | Merging macro controls, constructing $h = 1 \dots 12$ leads | **Table 3.1 & Figure 3.1:** Local projection data matrix and horizons |
-| `stage32_local_projection_regressions.py` | Jordà (2005) local projections, Newey-West HAC errors | **Table 3.2 & Figures 3.2–3.4:** Impulse response functions (1–12 months) |
-| `stage33_lp_baseline.py` | Baseline local projection regression | **Table 3.3:** Full-sample LP estimates |
-| `stage34_lp_subsample.py` | Subsample LP comparison and horizon difference tests | **Table 3.4:** Subsample local projection comparison |
-| `stage41_daily_ms_garch.py` | Daily 2-regime Markov-switching GARCH(1,1) | **Table 4.1 & Figure 4.1:** Filtered state probabilities |
-| `stage42_regime_persistence.py` | Monthly 2-regime model, transition matrix ($P$), expected duration ($d_i$) | **Table 4.2 & Figure 4.2:** Transition heatmap and duration distributions |
-| `stage43_regime_timeline.py` | Episode classification and event mapping (6 episodes) | **Table 4.3 & Figure 4.3:** High-volatility crisis timeline |
-| `stage44_policy_shift.py` | Policy-dependent TVTP logit regressions | **Table 4.4 & Figure 4.4:** TVTP coefficients and macro control effects |
+| Code file | RQ | Econometric method | Figure |
+| :--- | :---: | :--- | :--- |
+| `stage1_data_construction.py` | **RQ1** | Log returns ($R_t$), monthly realised volatility ($\sigma_m$) | `figures/rq1/figure_1_1_overview.png` |
+| `stage11_stationarity_tests.py` | **RQ1** | ADF and KPSS stationarity tests | `figures/rq1/figure_1_2_stationarity.png` |
+| `stage12_chow_test.py` | **RQ1** | Chow break test ($F = 0.808,\ p = 0.4491$) | `figures/rq1/figure_1_3_chow.png` |
+| `stage13_search_for_unknown_breaks.py` | **RQ1** | Dynamic programming and BIC break search | `figures/rq1/figure_1_4_regimes.png` |
+| `stage21_baseline_egarch.py` | **RQ2** | Full-sample EGARCH(1,1), Student's $t$ | `figures/rq2/figure_2_1_egarch.png` |
+| `stage22_subsample_estimation.py` | **RQ2** | Subsample EGARCH, pre vs post March 2018 | `figures/rq2/figure_2_2_subsamples.png` |
+| `stage23_parameter_tests.py` | **RQ2** | Asymmetry ($\gamma = 0$) and persistence ($\beta = 1$) tests | `figures/rq2/figure_2_3_parameter_tests.png` |
+| `stage24_likelihood_ratio_test.py` | **RQ2** | Joint LR stability test ($LR = 11.192,\ p = 0.0826$) | `figures/rq2/figure_2_4_lr_parameter_stability.png` |
+| `stage31_local_projection_dataset.py` | **RQ3** | Macro control matrix and leads ($h = 1 \dots 12$) | `figures/rq3/figure_3_1_lp_framing.png` |
+| `stage32_local_projection_regressions.py` | **RQ3** | Jordà local projections, Newey-West HAC errors | `figures/rq3/figure_3_2_lp_irf.png` |
+| `stage33_lp_baseline.py` | **RQ3** | Baseline local projection regression | `figures/rq3/figure_3_3_lp_baseline.png` |
+| `stage34_lp_subsample.py` | **RQ3** | Subsample LP comparison and difference tests | `figures/rq3/figure_3_4_lp_subsample.png` |
+| `stage41_daily_ms_garch.py` | **RQ4** | Daily 2-regime MS-GARCH(1,1) state filter | `figures/rq4/figure_4_1_ms_garch_states.png` |
+| `stage42_regime_persistence.py` | **RQ4** | Monthly MS model, transition matrix ($P$), durations | `figures/rq4/figure_4_2_transitions.png` |
+| `stage43_regime_timeline.py` | **RQ4** | Crisis episode classification and event mapping | `figures/rq4/figure_4_3_crisis_timeline.png` |
+| `stage44_policy_shift.py` | **RQ4** | Policy-dependent TVTP logit regression | `figures/rq4/figure_4_4_tvtp_logit.png` |
 
 ---
 
-## 📈 Identified High-Volatility Episodes (2016–2023)
+## 🖼️ Research Question Exhibits
+
+### 🔍 RQ1: Policy-Induced Structural Break Diagnostics
+
+Tests whether the RBI's March 2018 restriction on proprietary bank trading in currency futures induced a structural break in exchange rate volatility.
+
+**Figure 1.1: Daily log returns and realised volatility overview**
+
+![Figure 1.1](figures/rq1/figure_1_1_overview.png)
+
+**Figure 1.2: Stationarity and unit root diagnostics**
+
+![Figure 1.2](figures/rq1/figure_1_2_stationarity.png)
+
+**Figure 1.3: Chow structural break test**
+
+![Figure 1.3](figures/rq1/figure_1_3_chow.png)
+
+**Figure 1.4: Search for unknown structural breaks**
+
+![Figure 1.4](figures/rq1/figure_1_4_regimes.png)
+
+---
+
+### 📈 RQ2: Volatility Persistence, Asymmetry and Stability
+
+Tests volatility persistence ($\beta$), leverage asymmetry ($\gamma$) and joint parameter stability across policy subperiods.
+
+**Figure 2.1: Baseline EGARCH(1,1) conditional volatility and news impact curve**
+
+![Figure 2.1](figures/rq2/figure_2_1_egarch.png)
+
+**Figure 2.2: Subsample EGARCH parameter comparison**
+
+![Figure 2.2](figures/rq2/figure_2_2_subsamples.png)
+
+**Figure 2.3: Asymmetry and persistence with 95% confidence intervals**
+
+![Figure 2.3](figures/rq2/figure_2_3_parameter_tests.png)
+
+**Figure 2.4: Likelihood Ratio stability test**
+
+![Figure 2.4](figures/rq2/figure_2_4_lr_parameter_stability.png)
+
+---
+
+### 🎯 RQ3: Dynamic Impulse Responses of Spot Interventions
+
+Estimates Jordà (2005) local projection impulse responses to measure the effect of direct RBI spot interventions over 1 to 12 months.
+
+**Figure 3.1: Local projection data matrix and framing**
+
+![Figure 3.1](figures/rq3/figure_3_1_lp_framing.png)
+
+**Figure 3.2: Local projection impulse response functions (1–12 months)**
+
+![Figure 3.2](figures/rq3/figure_3_2_lp_irf.png)
+
+**Figure 3.3: Baseline local projection impulse responses**
+
+![Figure 3.3](figures/rq3/figure_3_3_lp_baseline.png)
+
+**Figure 3.4: Subsample local projection comparison**
+
+![Figure 3.4](figures/rq3/figure_3_4_lp_subsample.png)
+
+---
+
+### 🔄 RQ4: Regime Switching, Crisis Episodes and Policy Drivers
+
+Applies a two-regime MS-GARCH model and TVTP logit regressions to separate macroeconomic from policy drivers of high-volatility regimes.
+
+**Figure 4.1: Daily filtered state probabilities**
+
+![Figure 4.1](figures/rq4/figure_4_1_ms_garch_states.png)
+
+**Figure 4.2: Monthly transition matrix and regime durations**
+
+![Figure 4.2](figures/rq4/figure_4_2_transitions.png)
+
+**Figure 4.3: High-volatility crisis episode timeline (2016–2023)**
+
+![Figure 4.3](figures/rq4/figure_4_3_crisis_timeline.png)
+
+**Figure 4.4: Policy-dependent TVTP logit driver effects**
+
+![Figure 4.4](figures/rq4/figure_4_4_tvtp_logit.png)
+
+---
+
+## 📉 Identified High-Volatility Episodes (2016–2023)
 
 The two-regime model isolates 6 high-volatility episodes ($\hat{P}(S_t = \text{High}) > 0.5$):
 
@@ -151,7 +245,7 @@ Expected raw files: `usd_inr_daily.xlsx` and `macro_data1.xls`, placed in `data/
    python code/stage44_policy_shift.py
    ```
 
-All generated tables are written to `outputs/` and figures to `figures/`, so you can inspect every result without the raw data.
+Tables are written to `outputs/` and figures to `figures/`. All figures are already in the repository, so you can inspect every result without the raw data.
 
 ---
 
@@ -189,12 +283,5 @@ If you use this code or methodology, please cite it as:
 ## 📜 License
 
 * **Code (`code/`):** [MIT License](LICENSE)
-* **Dissertation and outputs (`paper/`, `outputs/`, `figures/`):** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+* **Dissertation, figures and outputs (`paper/`, `outputs/`, `figures/`):** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 * **Data:** not distributed. The underlying series remain subject to Bloomberg's terms.
-
-
-📜 License
-
-Code (code/): MIT License
-Dissertation Document & Outputs (paper/, outputs/, figures/): Creative Commons Attribution 4.0 International (CC BY 4.0)
-thumb_upGood content thumb_downBad content 
