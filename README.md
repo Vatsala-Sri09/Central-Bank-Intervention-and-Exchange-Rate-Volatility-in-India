@@ -63,10 +63,10 @@ Using 1,736 daily observations across 86 calendar months (1 November 2016 to 29 
 
 | Code file | RQ | Econometric method | Figure |
 | :--- | :---: | :--- | :--- |
-| `stage1_data_construction.py` | **RQ1** | Log returns ($R_t$), monthly realised volatility ($\sigma_m$) | `figures/rq1/figure_1_1_overview.png` |
-| `stage11_stationarity_tests.py` | **RQ1** | ADF and KPSS stationarity tests | `figures/rq1/figure_1_2_stationarity.png` |
-| `stage12_chow_test.py` | **RQ1** | Chow break test ($F = 0.808,\ p = 0.4491$) | `figures/rq1/figure_1_3_chow.png` |
-| `stage13_search_for_unknown_breaks.py` | **RQ1** | Dynamic programming and BIC break search | `figures/rq1/figure_1_4_regimes.png` |
+| `stage1_data_construction.py` | **RQ1** | Log returns ($R_t$), monthly realised volatility ($\sigma_m$) | `Figures/RQ1/figure_1_1_overview.png` |
+| `stage11_stationarity_tests.py` | **RQ1** | ADF and KPSS stationarity tests | `Figures/RQ1/figure_1_2_stationarity.png` |
+| `stage12_chow_test.py` | **RQ1** | Chow break test ($F = 0.808,\ p = 0.4491$) | `Figures/RQ1/figure_1_3_chow.png` |
+| `stage13_search_for_unknown_breaks.py` | **RQ1** | Dynamic programming and BIC break search | `Figures/RQ1/figure_1_4_regimes.png` |
 | `stage21_baseline_egarch.py` | **RQ2** | Full-sample EGARCH(1,1), Student's $t$ | `figures/rq2/figure_2_1_egarch.png` |
 | `stage22_subsample_estimation.py` | **RQ2** | Subsample EGARCH, pre vs post March 2018 | `figures/rq2/figure_2_2_subsamples.png` |
 | `stage23_parameter_tests.py` | **RQ2** | Asymmetry ($\gamma = 0$) and persistence ($\beta = 1$) tests | `figures/rq2/figure_2_3_parameter_tests.png` |
@@ -90,19 +90,19 @@ Tests whether the RBI's March 2018 restriction on proprietary bank trading in cu
 
 **Figure 1.1: Daily log returns and realised volatility overview**
 
-![Figure 1.1](figures/rq1/figure_1_1_overview.png)
+![Figure 1.1](Figures/RQ1/figure_1_1_overview.png)
 
 **Figure 1.2: Stationarity and unit root diagnostics**
 
-![Figure 1.2](figures/rq1/figure_1_2_stationarity.png)
+![Figure 1.2](Figures/RQ1/figure_1_2_stationarity.png)
 
 **Figure 1.3: Chow structural break test**
 
-![Figure 1.3](figures/rq1/figure_1_3_chow.png)
+![Figure 1.3](Figures/RQ1/figure_1_3_chow.png)
 
 **Figure 1.4: Search for unknown structural breaks**
 
-![Figure 1.4](figures/rq1/figure_1_4_regimes.png)
+![Figure 1.4](Figures/RQ1/figure_1_4_regimes.png)
 
 ---
 
@@ -112,19 +112,19 @@ Tests volatility persistence ($\beta$), leverage asymmetry ($\gamma$) and joint 
 
 **Figure 2.1: Baseline EGARCH(1,1) conditional volatility and news impact curve**
 
-![Figure 2.1](figures/rq2/figure_2_1_egarch.png)
+![Figure 2.1](Figures/RQ2/figure_2_1_egarch.png)
 
 **Figure 2.2: Subsample EGARCH parameter comparison**
 
-![Figure 2.2](figures/rq2/figure_2_2_subsamples.png)
+![Figure 2.2](Figures/RQ2/figure_2_2_subsamples.png)
 
 **Figure 2.3: Asymmetry and persistence with 95% confidence intervals**
 
-![Figure 2.3](figures/rq2/figure_2_3_parameter_tests.png)
+![Figure 2.3](Figures/RQ2/figure_2_3_parameter_tests.png)
 
 **Figure 2.4: Likelihood Ratio stability test**
 
-![Figure 2.4](figures/rq2/figure_2_4_lr_parameter_stability.png)
+![Figure 2.4](Figures/RQ2/figure_2_4_lr_parameter_stability.png)
 
 ---
 
@@ -134,19 +134,19 @@ Estimates Jordà (2005) local projection impulse responses to measure the effect
 
 **Figure 3.1: Local projection data matrix and framing**
 
-![Figure 3.1](figures/rq3/figure_3_1_lp_framing.png)
+![Figure 3.1](Figures/RQ3/figure_3_1_lp_framing.png)
 
 **Figure 3.2: Local projection impulse response functions (1–12 months)**
 
-![Figure 3.2](figures/rq3/figure_3_2_lp_irf.png)
+![Figure 3.2](Figures/RQ3/figure_3_2_lp_irf.png)
 
 **Figure 3.3: Baseline local projection impulse responses**
 
-![Figure 3.3](figures/rq3/figure_3_3_lp_baseline.png)
+![Figure 3.3](Figures/RQ3/figure_3_3_lp_baseline.png)
 
 **Figure 3.4: Subsample local projection comparison**
 
-![Figure 3.4](figures/rq3/figure_3_4_lp_subsample.png)
+![Figure 3.4](Figures/RQ3/figure_3_4_lp_subsample.png)
 
 ---
 
@@ -156,19 +156,19 @@ Applies a two-regime MS-GARCH model and TVTP logit regressions to separate macro
 
 **Figure 4.1: Daily filtered state probabilities**
 
-![Figure 4.1](figures/rq4/figure_4_1_ms_garch_states.png)
+![Figure 4.1](Figures/RQ4/figure_4_1_ms_garch_states.png)
 
 **Figure 4.2: Monthly transition matrix and regime durations**
 
-![Figure 4.2](figures/rq4/figure_4_2_transitions.png)
+![Figure 4.2](Figures/RQ4/figure_4_2_transitions.png)
 
 **Figure 4.3: High-volatility crisis episode timeline (2016–2023)**
 
-![Figure 4.3](figures/rq4/figure_4_3_crisis_timeline.png)
+![Figure 4.3](Figures/RQ4/figure_4_3_crisis_timeline.png)
 
 **Figure 4.4: Policy-dependent TVTP logit driver effects**
 
-![Figure 4.4](figures/rq4/figure_4_4_tvtp_logit.png)
+![Figure 4.4](Figures/RQ4/figure_4_4_tvtp_logit.png)
 
 ---
 
