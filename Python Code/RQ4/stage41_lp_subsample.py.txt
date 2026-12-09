@@ -1,0 +1,133 @@
+# stage41.py  -  Stage 4.1: 2-regime Markov-Switching GARCH(1,1)
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+
+# ---------- 1. LOAD DATA ----------
+df = pd.read_csv("daily_returns.csv", parse_dates=["date"])
+df = df.iloc[1:].reset_index(drop=True)          # first return is a placeholder 0.0, drop it
+df = df[(df["date"] >= "2016-01-01") & (df["date"] <= "2023-12-31")].reset_index(drop=True)
+r = df["ret"].values
+eps = r - r.mean()                                # demeaned returns (shocks)
+T = len(eps)
+print("Observations used:", T, "| from", df["date"].iloc[0].date(), "to", df["date"].iloc[-1].date())
+
+# ---------- 2. THE MS-GARCH FILTER ----------
+# params = [w1, a1, b1, w2, a2, b2, p11, p22]
+def run_filter(params, eps):
+    w = np.array([params[0], params[3]])
+    a = np.array([params[1], params[4]])
+    b = np.array([params[2], params[5]])
+    p11, p22 = params[6], params[7]
+    P = np.array([[p11, 1 - p11], [1 - p22, p22]])      # P[i,j] = Prob(state j tomorrow | state i today)
+    pi1 = (1 - p22) / ((1 - p11) + (1 - p22))           # long-run probability of regime 1
+    xi = np.array([pi1, 1 - pi1])
+    h = np.full(2, np.var(eps))                         # starting variance for both regimes
+    n = len(eps)
+    ll = 0.0
+    filt = np.zeros((n, 2)); pred = np.zeros((n, 2)); hh = np.zeros((n, 2))
+    for t in range(n):
+        if t > 0:
+            h = w + a * eps[t - 1] ** 2 + b * h         # each regime has its own GARCH recursion
+        xi_pred = P.T @ xi
+        dens = np.exp(-0.5 * eps[t] ** 2 / h) / np.sqrt(2 * np.pi * h)
+        joint = xi_pred * dens
+        lik = max(joint.sum(), 1e-300)
+        ll += np.log(lik)
+        xi = joint / lik
+        filt[t] = xi; pred[t] = xi_pred; hh[t] = h
+    return ll, filt, pred, hh, P
+
+def neg_ll(params, eps):
+    return -run_filter(params, eps)[0]
+
+def smooth(filt, pred, P):
+    n = len(filt)
+    sm = np.zeros_like(filt)
+    sm[-1] = filt[-1]
+    for t in range(n - 2, -1, -1):
+        sm[t] = filt[t] * (P @ (sm[t + 1] / pred[t + 1]))
+    return sm
+
+# ---------- 3. ESTIMATION (several starting points, keep the best) ----------
+bounds = [(1e-6, 5), (1e-4, 0.9), (0.0, 0.999)] * 2 + [(0.01, 0.9999)] * 2
+cons = [{"type": "ineq", "fun": lambda p: 0.999 - p[1] - p[2]},
+        {"type": "ineq", "fun": lambda p: 0.999 - p[4] - p[5]}]
+v = np.var(eps)
+starts = [
+    [0.01 * v, 0.05, 0.85, 0.10 * v, 0.15, 0.75, 0.95, 0.90],
+    [0.02 * v, 0.03, 0.90, 0.30 * v, 0.20, 0.60, 0.98, 0.95],
+    [0.05 * v, 0.08, 0.80, 0.20 * v, 0.10, 0.80, 0.90, 0.85],
+    [0.01 * v, 0.10, 0.80, 0.05 * v, 0.05, 0.90, 0.99, 0.97],
+]
+rng = np.random.default_rng(42)
+for _ in range(8):      # extra random starting points so we do not get stuck in a bad solution
+    starts.append([rng.uniform(0.05, 0.5) * v, rng.uniform(0.02, 0.15), rng.uniform(0.6, 0.9),
+                   rng.uniform(0.3, 2.0) * v, rng.uniform(0.02, 0.3), rng.uniform(0.4, 0.9),
+                   rng.uniform(0.9, 0.99), rng.uniform(0.85, 0.99)])
+
+best = None
+for i, s in enumerate(starts, 1):
+    try:
+        res = minimize(neg_ll, s, args=(eps,), method="SLSQP", bounds=bounds,
+                       constraints=cons, options={"maxiter": 300, "ftol": 1e-9})
+        print(f"Start {i}: log-likelihood = {-res.fun:.3f}")
+        if best is None or res.fun < best.fun:
+            best = res
+    except Exception as e:
+        print(f"Start {i} failed:", e)
+params = best.x.copy()
+
+# ---------- 4. LABEL REGIMES: Regime 1 = Low vol, Regime 2 = High vol ----------
+uv1 = params[0] / (1 - params[1] - params[2])
+uv2 = params[3] / (1 - params[4] - params[5])
+if uv1 > uv2:
+    params = np.array([params[3], params[4], params[5], params[0], params[1], params[2], params[7], params[6]])
+
+ll, filt, pred, hh, P = run_filter(params, eps)
+sm = smooth(filt, pred, P)
+
+# ---------- 5. STANDARD ERRORS (numerical Hessian) ----------
+def num_hessian(f, x, eps_, rel=1e-4):
+    k = len(x); H = np.zeros((k, k))
+    step = np.maximum(np.abs(x) * rel, 1e-6)
+    for i in range(k):
+        for j in range(i, k):
+            xpp = x.copy(); xpm = x.copy(); xmp = x.copy(); xmm = x.copy()
+            xpp[i] += step[i]; xpp[j] += step[j]
+            xpm[i] += step[i]; xpm[j] -= step[j]
+            xmp[i] -= step[i]; xmp[j] += step[j]
+            xmm[i] -= step[i]; xmm[j] -= step[j]
+            H[i, j] = H[j, i] = (f(xpp, eps_) - f(xpm, eps_) - f(xmp, eps_) + f(xmm, eps_)) / (4 * step[i] * step[j])
+    return H
+
+names = ["omega_1", "alpha_1", "beta_1", "omega_2", "alpha_2", "beta_2", "p11", "p22"]
+try:
+    se = np.sqrt(np.diag(np.linalg.inv(num_hessian(neg_ll, params, eps))))
+except Exception:
+    se = np.full(len(params), np.nan)
+
+# ---------- 6. PRINT RESULTS ----------
+print("\n================ MS-GARCH(1,1) RESULTS ================")
+tab = pd.DataFrame({"Estimate": params, "Std.Error": se})
+tab["t-stat"] = tab["Estimate"] / tab["Std.Error"]
+tab.index = names
+print(tab.round(5))
+k = len(params)
+print(f"\nLog-likelihood : {ll:.3f}")
+print(f"AIC            : {-2 * ll + 2 * k:.3f}")
+print(f"BIC            : {-2 * ll + k * np.log(T):.3f}")
+for i, lab in enumerate(["Low-vol (Regime 1)", "High-vol (Regime 2)"]):
+    w_, a_, b_ = params[3 * i: 3 * i + 3]
+    print(f"{lab}: persistence (alpha+beta) = {a_ + b_:.4f} | unconditional daily variance = {w_ / (1 - a_ - b_):.5f}")
+print("\nTransition matrix (rows = today, columns = tomorrow):")
+print(pd.DataFrame(P, index=["From Low", "From High"], columns=["To Low", "To High"]).round(4))
+print(f"\nShare of days with smoothed P(High) > 0.5: {(sm[:, 1] > 0.5).mean():.3f}")
+
+# ---------- 7. SAVE OUTPUT FOR THE FIGURE SCRIPT ----------
+out = pd.DataFrame({"date": df["date"], "ret": r,
+                    "prob_high_filtered": filt[:, 1], "prob_high_smoothed": sm[:, 1],
+                    "h_low": hh[:, 0], "h_high": hh[:, 1]})
+out.to_csv("msgarch_probs.csv", index=False)
+tab.to_csv("msgarch_params.csv")
+print("\nSaved: msgarch_probs.csv and msgarch_params.csv")
