@@ -194,11 +194,9 @@ If you use this code or data, please cite it as follows:
 > [GitHub Repository](YOUR_GITHUB_REPOSITORY_LINK)
 ```
 
----
 
 ## 📜 License
 
-- **Code (`code/`):** [MIT License](LICENSE)
-- **Dissertation Document & Outputs (`paper/`, `outputs/`, `figures/`):** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
-
----
+- **Code (`code/`):** MIT License, see [LICENSE](LICENSE).
+- **Dissertation Document & Outputs (`paper/`, `outputs/`, `figures/`):** Creative Commons Attribution 4.0 International (CC BY 4.0).
+- **Data:** Raw Bloomberg data and other third-party datasets are not distributed in this repository due to licensing restrictions. The underlying series remain subject to their respective providers' terms and conditions.
