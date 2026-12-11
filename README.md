@@ -187,18 +187,11 @@ python code/stage44_policy_shift.py
 
 ## 📄 Citation
 
-If you use this codebase or methodology in your academic research, please cite it as follows:
+If you use this code or data, please cite it as follows:
 
-```bibtex
-@mastersthesis{srivastava2025exchangerate,
-  author       = {Srivastava, Vatsala},
-  title        = {Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016--2023)},
-  school       = {School of Economics, XIM University},
-  year         = {2025},
-  type         = {M.Sc. Economics Dissertation},
-  address      = {Bhubaneswar, India},
-  note         = {Supervised by Prof. Golaka C. Nath}
-}
+> Srivastava, V. (2026). *Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016–2023).* Replication package, M.Sc. Economics dissertation, XIM University, Bhubaneswar. Supervisor: Prof. Golaka C. Nath.
+>
+> [GitHub Repository](YOUR_GITHUB_REPOSITORY_LINK)
 ```
 
 ---
