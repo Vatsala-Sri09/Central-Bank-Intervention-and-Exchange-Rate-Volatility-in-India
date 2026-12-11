@@ -192,7 +192,6 @@ If you use this code or data, please cite it as follows:
 > Srivastava, V. (2026). *Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016–2023).* Replication package, M.Sc. Economics dissertation, XIM University, Bhubaneswar. Supervisor: Prof. Golaka C. Nath.
 >
 > [GitHub Repository](YOUR_GITHUB_REPOSITORY_LINK)
-```
 
 
 ## 📜 License
