@@ -1,0 +1,41 @@
+
+cff-version: 1.2.0
+message: "If you reference or use this replication codebase and empirical findings, please cite it as below."
+type: thesis
+title: "Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016–2023)"
+authors:
+  - family-names: Srivastava
+    given-names: Vatsala
+    affiliation: "School of Economics, XIM University, Bhubaneswar"
+version: "1.0.0"
+date-released: 2026-03-31
+license: CC-BY-4.0
+repository-code: "YOUR_GITHUB_REPOSITORY_URL"
+keywords:
+  - "Exchange Rate Volatility"
+  - "Central Bank Intervention"
+  - "Reserve Bank of India"
+  - "EGARCH"
+  - "Local Projections"
+  - "MS-GARCH"
+  - "TVTP Logit"
+  - "USD/INR"
+abstract: >
+  Replication package for an M.Sc. Economics dissertation examining
+  exchange rate volatility, central bank intervention, structural breaks,
+  volatility persistence, and regime-switching dynamics in India during
+  2016–2023.
+preferred-citation:
+  type: thesis
+  authors:
+    - family-names: Srivastava
+      given-names: Vatsala
+  title: "Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016–2023)"
+  institution:
+    name: "XIM University"
+    department: "School of Economics"
+    city: "Bhubaneswar"
+    country: "India"
+  year: 2026
+  thesis-type: "M.Sc. Economics Dissertation"
+  notes: "Supervised by Prof. Golaka C. Nath"
