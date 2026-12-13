@@ -2,7 +2,7 @@
 
 ## Exchange Rate Volatility, Central Bank Intervention, and Market Regulations in India: A Regime-Switching Analysis (2016–2023)
 
-Replication package for the M.Sc. Economics dissertation analyzing whether the Reserve Bank of India’s (RBI) March 2018 regulatory restrictions on exchange-traded currency futures markets induced a structural break in USD/INR volatility, whether volatility persistence and asymmetric leverage effects shifted across policy regimes, whether direct RBI spot market interventions effectively reduced exchange rate volatility across dynamic horizons, and whether global macroeconomic shocks or domestic regulatory curbs govern transitions between calm and turbulent volatility regimes over the sample period from November 1, 2016 to December 29, 2023.
+Replication package for analyzing whether the Reserve Bank of India’s (RBI) March 2018 regulatory restrictions on exchange-traded currency futures markets induced a structural break in USD/INR volatility, whether volatility persistence and asymmetric leverage effects shifted across policy regimes, whether direct RBI spot market interventions effectively reduced exchange rate volatility across dynamic horizons, and whether global macroeconomic shocks or domestic regulatory curbs govern transitions between calm and turbulent volatility regimes over the sample period from November 1, 2016 to December 29, 2023.
 
 ---
 
