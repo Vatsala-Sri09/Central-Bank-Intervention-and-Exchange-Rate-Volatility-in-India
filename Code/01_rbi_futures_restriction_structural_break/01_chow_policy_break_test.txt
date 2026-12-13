@@ -1,0 +1,79 @@
+import pandas as pd
+import numpy as np
+from scipy import stats
+
+# ---- Fixed study period: do not change ----
+SAMPLE_START = "2016-11"
+SAMPLE_END   = "2023-12"
+
+# ---- Policy dates to test (first month of the "after" period) ----
+BREAK_DATES = ["2018-03-01", "2024-05-01"]
+
+# ---- 1. Load monthly volatility saved by stage 1 ----
+monthly = pd.read_csv("monthly_vol.csv", index_col="date", parse_dates=True)
+
+# ---- 2. Safety check: is this really the 2016-2023 data? ----
+# Why: stops the script if the wrong period was loaded by mistake.
+first = monthly.index.min().strftime("%Y-%m")
+last = monthly.index.max().strftime("%Y-%m")
+print("Data found: %s to %s (%d months)" % (first, last, len(monthly)))
+if first != SAMPLE_START or last != SAMPLE_END:
+    raise SystemExit("STOP: monthly_vol.csv is not Nov 2016 - Dec 2023. Run stage1.py again.")
+
+# ---- 3. Add last month's volatility as the explanatory variable ----
+# Why: volatility is "sticky", so last month helps explain this month.
+monthly["vol_lag"] = monthly["vol"].shift(1)
+monthly = monthly.dropna()
+
+# ---- 4. Helper: fit one line and return its leftover error ----
+# Why: the Chow test compares the leftover errors (RSS) of different fits.
+def fit_line(df):
+    X = np.column_stack([np.ones(len(df)), df["vol_lag"].values])
+    y = df["vol"].values
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    resid = y - X @ beta
+    return float(resid @ resid), len(df), beta
+
+rss_all, n_all, b_all = fit_line(monthly)
+k = 2
+rows = []
+
+# ---- 5. Chow test for each policy date ----
+for bd in BREAK_DATES:
+    stamp = pd.Timestamp(bd)
+    print("\n" + "=" * 55)
+    print("Break date tested:", bd[:7])
+
+    # Why: a date outside the sample has no "after" period to compare
+    if stamp <= monthly.index.min() or stamp > monthly.index.max():
+        print("SKIPPED: this date is outside the 2016-2023 sample, so it cannot be tested.")
+        continue
+
+    pre = monthly[monthly.index < stamp]
+    post = monthly[monthly.index >= stamp]
+    rss_pre, n_pre, b_pre = fit_line(pre)
+    rss_post, n_post, b_post = fit_line(post)
+    rss_split = rss_pre + rss_post
+    df2 = n_pre + n_post - 2 * k
+    F = ((rss_all - rss_split) / k) / (rss_split / df2)
+    p = 1 - stats.f.cdf(F, k, df2)
+
+    print("Months before:", n_pre, "| Months after:", n_post)
+    if min(n_pre, n_post) < 20:
+        print("WARNING: one side has fewer than 20 months, so the test has low power.")
+    print("Average volatility before: %.3f" % pre["vol"].mean())
+    print("Average volatility after : %.3f" % post["vol"].mean())
+    print("Line before (intercept, slope):", np.round(b_pre, 3))
+    print("Line after  (intercept, slope):", np.round(b_post, 3))
+    print("Chow F-statistic: %.3f   (degrees of freedom: %d, %d)" % (F, k, df2))
+    print("p-value         : %.4f" % p)
+    print("RESULT:", "Significant break at 5% level." if p < 0.05 else "No significant break at 5% level.")
+
+    rows.append({"break_date": bd[:7], "months_before": n_pre, "months_after": n_post,
+                 "vol_before": round(pre["vol"].mean(), 3), "vol_after": round(post["vol"].mean(), 3),
+                 "F": round(F, 3), "df2": df2, "p_value": round(p, 4)})
+
+# ---- 6. Save the results table ----
+# Why: so you can copy the numbers into your dissertation without retyping.
+pd.DataFrame(rows).to_csv("chow_results.csv", index=False)
+print("\nSaved chow_results.csv")
