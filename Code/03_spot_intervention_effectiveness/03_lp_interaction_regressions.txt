@@ -1,0 +1,72 @@
+# stage32.py  -  Stage 3.2: Local Projections estimation (RQ3)
+# For each horizon h = 1..12 estimate:
+#   vol(t+h) = a_h + b_h*Intervention(t) + c_h*vol(t-1) + controls(t) + error
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+
+# ---------------- SETTINGS ----------------
+H_MAX = 12
+CONTROLS = ["dcrude", "dnasdaq", "dvix", "dird", "fii_bn"]   # must match stage31.py
+# ------------------------------------------
+
+df = pd.read_csv("lp_dataset.csv", index_col=0)
+df["int_post"] = df["intervention"] * df["post2018"]      # interaction term
+
+def run_lp(data, y_col, x_cols, h):
+    """OLS with Newey-West (HAC) standard errors; lag length h+1 because
+    the error terms of overlapping horizons are correlated."""
+    d = data.dropna(subset=[y_col] + x_cols)
+    X = sm.add_constant(d[x_cols])
+    return sm.OLS(d[y_col], X).fit(cov_type="HAC",
+                                   cov_kwds={"maxlags": h + 1, "use_correction": True},
+                                   use_t=True)
+
+def row(sample, h, res, name, n, label=None):
+    ci = res.conf_int().loc[name]
+    return {"sample": label or sample, "h": h, "coef": res.params[name], "se": res.bse[name],
+            "p": res.pvalues[name], "lo": ci[0], "hi": ci[1], "n": n, "r2": res.rsquared}
+
+base_x = ["intervention", "vol_lag1"] + CONTROLS
+inter_x = base_x + ["post2018", "int_post"]
+post_df = df[df["post2018"] == 1]
+out = []
+
+for h in range(1, H_MAX + 1):
+    y = f"vol_h{h}"
+
+    # (A) Full sample: one effect for all months
+    r = run_lp(df, y, base_x, h)
+    out.append(row("full", h, r, "intervention", int(r.nobs)))
+
+    # (B) Post-2018 months only
+    r = run_lp(post_df, y, base_x, h)
+    out.append(row("post", h, r, "intervention", int(r.nobs)))
+
+    # (C) Interaction model: b = pre-2018 effect, d = change after 2018, b+d = post effect
+    r = run_lp(df, y, inter_x, h)
+    out.append(row("interaction", h, r, "int_post", int(r.nobs), label="difference (post - pre)"))
+    out.append(row("interaction", h, r, "intervention", int(r.nobs), label="pre-2018 effect (4 months only)"))
+    tt = r.t_test("intervention + int_post = 0")
+    lo, hi = np.asarray(tt.conf_int()).ravel()
+    out.append({"sample": "post effect (from interaction model)", "h": h,
+                "coef": float(np.asarray(tt.effect).ravel()[0]), "se": float(np.asarray(tt.sd).ravel()[0]),
+                "p": float(np.asarray(tt.pvalue).ravel()[0]), "lo": lo, "hi": hi,
+                "n": int(r.nobs), "r2": r.rsquared})
+
+res = pd.DataFrame(out)
+res.to_csv("lp_results.csv", index=False)
+
+pd.set_option("display.width", 140)
+labels = {"full": "A. FULL SAMPLE: effect of intervention on volatility at t+h",
+          "post": "B. POST-2018 ONLY: effect of intervention on volatility at t+h",
+          "difference (post - pre)": "C1. INTERACTION MODEL: DIFFERENCE in effect (post minus pre)  <- tests attenuation",
+          "post effect (from interaction model)": "C2. INTERACTION MODEL: post-2018 effect (pre effect + difference)"}
+for key, title in labels.items():
+    print("\n" + "=" * 90 + "\n" + title + "\n" + "=" * 90)
+    t = res[res["sample"] == key][["h", "coef", "se", "p", "lo", "hi", "n"]].copy()
+    t["sig"] = np.where(t["p"] < 0.01, "***", np.where(t["p"] < 0.05, "**", np.where(t["p"] < 0.10, "*", "")))
+    print(t.round(4).to_string(index=False))
+
+print("\nSignificance: *** p<0.01, ** p<0.05, * p<0.10")
+print("Saved lp_results.csv   (now run fig32.py)")
