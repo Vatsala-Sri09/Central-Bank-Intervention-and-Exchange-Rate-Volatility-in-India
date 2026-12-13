@@ -1,0 +1,83 @@
+# ============================================================
+# STAGE 2.3: Parameter testing (asymmetry and persistence)
+# Needs: daily_returns.csv in the same folder (columns: date, rate, ret)
+# Saves: stage23_results.csv (used by fig23.py)
+# ============================================================
+import warnings
+warnings.filterwarnings("ignore")
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+from arch import arch_model
+
+# ---------- 1. Load the data ----------
+df = pd.read_csv("daily_returns.csv", parse_dates=["date"], index_col="date")
+returns = df["ret"].dropna().sort_index()
+
+samples = {
+    "Full sample":       returns,
+    "Before March 2018": returns[:"2018-02-28"],
+    "After March 2018":  returns["2018-03-01":],
+}
+
+# ---------- 2. Estimate EGARCH(1,1) with Student-t errors ----------
+def fit_egarch(r):
+    model = arch_model(r, mean="Constant", vol="EGARCH",
+                       p=1, o=1, q=1, dist="t", rescale=False)
+    return model.fit(disp="off")
+
+results = {}
+for name, r in samples.items():
+    res = fit_egarch(r)
+    results[name] = {
+        "n": len(r),
+        "alpha": res.params["alpha[1]"], "alpha_se": res.std_err["alpha[1]"],
+        "gamma": res.params["gamma[1]"], "gamma_se": res.std_err["gamma[1]"],
+        "beta":  res.params["beta[1]"],  "beta_se":  res.std_err["beta[1]"],
+    }
+
+# ---------- 3. TEST 1: asymmetry (H0: gamma = 0) ----------
+print("=" * 70)
+print("TEST 1: ASYMMETRY   H0: gamma = 0 (no asymmetry)")
+print("=" * 70)
+for name, v in results.items():
+    z = v["gamma"] / v["gamma_se"]
+    print(f"\n{name}  ({v['n']} days)")
+    print(f"  gamma = {v['gamma']:.4f}   std.err = {v['gamma_se']:.4f}   z = {z:.2f}")
+    print(f"  p-value, two-sided (gamma != 0): {2 * stats.norm.sf(abs(z)):.4f}")
+    print(f"  p-value, one-sided (gamma > 0) : {stats.norm.sf(z):.4f}")
+    print(f"  p-value, one-sided (gamma < 0) : {stats.norm.cdf(z):.4f}")
+
+# ---------- 4. TEST 2: persistence (H0: beta = 1) ----------
+def half_life(b):
+    return np.log(0.5) / np.log(b) if 0 < b < 1 else np.inf
+
+print("\n" + "=" * 70)
+print("TEST 2: PERSISTENCE   H0: beta = 1 (shocks never fade)")
+print("=" * 70)
+for name, v in results.items():
+    b, se = v["beta"], v["beta_se"]
+    z = (b - 1) / se
+    lo, hi = b - 1.96 * se, b + 1.96 * se
+    print(f"\n{name}")
+    print(f"  beta = {b:.4f}   std.err = {se:.4f}   95% CI = [{lo:.3f}, {hi:.3f}]")
+    print(f"  z (against 1) = {z:.2f}   one-sided p-value (beta < 1) = {stats.norm.cdf(z):.4f}")
+    print(f"  half-life = {half_life(b):.1f} days")
+    print(f"  Does the 95% CI contain 1? {'YES' if hi >= 1 else 'NO'}")
+
+# ---------- 5. PREVIEW: before vs after ----------
+print("\n" + "=" * 70)
+print("PREVIEW: BEFORE vs AFTER   H0: parameter is the same in both periods")
+print("=" * 70)
+pre, post = results["Before March 2018"], results["After March 2018"]
+for p_name in ["alpha", "gamma", "beta"]:
+    diff = post[p_name] - pre[p_name]
+    se_d = np.sqrt(post[p_name + "_se"] ** 2 + pre[p_name + "_se"] ** 2)
+    z = diff / se_d
+    print(f"  {p_name:6s} after - before = {diff:+.4f}   z = {z:.2f}   "
+          f"p-value = {2 * stats.norm.sf(abs(z)):.4f}")
+
+# ---------- 6. Save for the figure ----------
+pd.DataFrame(results).T.to_csv("stage23_results.csv")
+print("\nSaved stage23_results.csv  (now you can run fig23.py)")

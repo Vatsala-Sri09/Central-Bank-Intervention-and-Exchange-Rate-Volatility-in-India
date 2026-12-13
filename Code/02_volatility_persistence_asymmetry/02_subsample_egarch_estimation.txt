@@ -1,0 +1,109 @@
+import math
+import numpy as np
+import pandas as pd
+from scipy import stats
+from scipy.optimize import minimize
+from scipy.special import gammaln
+
+# ---- Fixed study period and policy date ----
+SAMPLE_START = "2016-11-01"
+SAMPLE_END   = "2023-12-31"
+POLICY_DATE  = "2018-03-01"      # first day of the "after restriction" period
+
+# ---- 1. Load daily returns saved by stage 1 and split them ----
+# Why: we want the same model estimated on the full period and on each side of March 2018.
+daily = pd.read_csv("daily_returns.csv", index_col="date", parse_dates=True)
+daily = daily.loc[SAMPLE_START:SAMPLE_END]
+
+samples = {
+    "Full sample": daily,
+    "Before March 2018": daily[daily.index < POLICY_DATE],
+    "After March 2018": daily[daily.index >= POLICY_DATE],
+}
+for name, d in samples.items():
+    print("%-18s %4d days  (%s to %s)" % (name, len(d), d.index.min().date(), d.index.max().date()))
+
+# ---- 2. The EGARCH(1,1) engine (same as stage 2.1) ----
+# params = [mu, omega, alpha, gamma, beta, nu]
+def egarch_filter(params, r):
+    mu, omega, alpha, gamma, beta, nu = params
+    n = len(r)
+    lnh = np.empty(n)
+    z = np.empty(n)
+    lnh_prev = math.log(np.var(r))
+    z_prev = 0.0
+    for t in range(n):
+        lnh_t = omega + alpha * abs(z_prev) + gamma * z_prev + beta * lnh_prev
+        lnh_t = min(max(lnh_t, -15.0), 15.0)
+        lnh[t] = lnh_t
+        z[t] = (r[t] - mu) / math.exp(0.5 * lnh_t)
+        lnh_prev, z_prev = lnh_t, z[t]
+    return lnh, z
+
+def neg_loglik(params, r):
+    mu, omega, alpha, gamma, beta, nu = params
+    if nu <= 2.05 or nu > 200 or abs(beta) >= 0.9999:
+        return 1e10
+    lnh, z = egarch_filter(params, r)
+    c = gammaln((nu + 1) / 2) - gammaln(nu / 2) - 0.5 * math.log(math.pi * (nu - 2))
+    ll = c - 0.5 * lnh - ((nu + 1) / 2) * np.log1p(z ** 2 / (nu - 2))
+    return -float(np.sum(ll))
+
+# Two starting guesses, polished by restarting. Same answer from both = trustworthy.
+def fit_from(start, r):
+    opts = {"maxiter": 8000, "maxfev": 8000, "xatol": 1e-7, "fatol": 1e-9}
+    res = minimize(neg_loglik, start, args=(r,), method="Nelder-Mead", options=opts)
+    for _ in range(2):
+        res = minimize(neg_loglik, res.x, args=(r,), method="Nelder-Mead", options=opts)
+    return res
+
+# Standard errors from the curvature of the likelihood
+def num_hessian(f, x, eps=1e-4):
+    k = len(x)
+    H = np.zeros((k, k))
+    for i in range(k):
+        for j in range(i, k):
+            ei = np.zeros(k); ej = np.zeros(k)
+            ei[i] = eps * max(1, abs(x[i])); ej[j] = eps * max(1, abs(x[j]))
+            H[i, j] = H[j, i] = (f(x + ei + ej) - f(x + ei - ej)
+                                 - f(x - ei + ej) + f(x - ei - ej)) / (4 * ei[i] * ej[j])
+    return H
+
+# ---- 3. Estimate the model separately on each sample ----
+names = ["mu", "omega", "alpha", "gamma", "beta", "nu"]
+rows = []
+for label, d in samples.items():
+    r = d["ret"].values
+    print("\n" + "=" * 62)
+    print("Estimating:", label, "(%d days)" % len(r))
+    res_a = fit_from(np.array([r.mean(), -0.05, 0.10, 0.0, 0.90, 8.0]), r)
+    res_b = fit_from(np.array([0.0, -0.20, 0.20, -0.05, 0.80, 5.0]), r)
+    res = res_a if res_a.fun <= res_b.fun else res_b
+    est = res.x
+    same = abs(res_a.fun - res_b.fun) < 0.01
+    print("Same answer from both starting guesses:", same)
+
+    H = num_hessian(lambda p: neg_loglik(p, r), est)
+    try:
+        se = np.sqrt(np.diag(np.linalg.inv(H)))
+    except np.linalg.LinAlgError:
+        se = np.full(len(est), np.nan)
+    zstat = est / se
+    pval = 2 * (1 - stats.norm.cdf(np.abs(zstat)))
+
+    print("%-8s %10s %10s %10s %10s" % ("Param", "Estimate", "Std.err", "z-stat", "p-value"))
+    for nm, e, s, zz, p in zip(names, est, se, zstat, pval):
+        print("%-8s %10.4f %10.4f %10.2f %10.4f" % (nm, e, s, zz, p))
+    ll = -res.fun
+    print("Log-likelihood: %.2f" % ll)
+    beta = est[4]
+    hl = math.log(0.5) / math.log(beta) if 0 < beta < 1 else float("nan")
+    print("Persistence (beta): %.4f | half-life: %.1f days" % (beta, hl))
+
+    for nm, e, s, zz, p in zip(names, est, se, zstat, pval):
+        rows.append({"sample": label, "n_days": len(r), "parameter": nm, "estimate": e,
+                     "std_err": s, "z": zz, "p": p, "loglik": ll, "converged_same": same})
+
+# ---- 4. Save the results table for the figure and later stages ----
+pd.DataFrame(rows).to_csv("egarch_subsamples.csv", index=False)
+print("\nSaved egarch_subsamples.csv")

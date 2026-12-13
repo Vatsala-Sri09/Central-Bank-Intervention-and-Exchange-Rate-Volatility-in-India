@@ -1,0 +1,51 @@
+# stage24.py  -  Stage 2.4: Likelihood Ratio (LR) test for parameter instability
+import pandas as pd
+from arch import arch_model
+from scipy import stats
+
+# ---- SETTINGS (change only if your Stage 2.2 used different ones) ----
+DATA_FILE  = "daily_returns.csv"
+BREAK_DATE = "2018-03-01"      # RBI restriction date (PD2018)
+DIST       = "t"               # "t" (Student-t) or "normal"
+# ----------------------------------------------------------------------
+
+df = pd.read_csv(DATA_FILE, parse_dates=["date"]).set_index("date")
+r = df["ret"].dropna()
+r = r.iloc[1:]                 # first return is 0.0 (no previous day), drop it
+
+def fit_egarch(series):
+    model = arch_model(series, mean="Constant", vol="EGARCH",
+                       p=1, o=1, q=1, dist=DIST, rescale=False)
+    return model.fit(disp="off", options={"maxiter": 1000})
+
+full = fit_egarch(r)
+pre  = fit_egarch(r[r.index <  BREAK_DATE])
+post = fit_egarch(r[r.index >= BREAK_DATE])
+
+print("Convergence flags (0 = OK) full/pre/post:",
+      full.convergence_flag, pre.convergence_flag, post.convergence_flag)
+print("Observations  full / pre / post:", int(full.nobs), int(pre.nobs), int(post.nobs))
+print("\nParameter estimates")
+tab = pd.DataFrame({"Full": full.params, "Pre": pre.params, "Post": post.params})
+print(tab.round(4))
+
+# ---- LR test ----
+ll_full, ll_pre, ll_post = full.loglikelihood, pre.loglikelihood, post.loglikelihood
+LR = 2 * (ll_pre + ll_post - ll_full)
+k  = len(full.params)                      # restrictions = number of parameters
+p_value = 1 - stats.chi2.cdf(LR, df=k)
+
+print("\nLog-likelihoods  full / pre / post:",
+      round(ll_full, 3), round(ll_pre, 3), round(ll_post, 3))
+print(f"LR statistic = {LR:.4f}")
+print(f"Degrees of freedom = {k}")
+print(f"Critical value (5%) = {stats.chi2.ppf(0.95, k):.4f}")
+print(f"p-value = {p_value:.6f}")
+print("Decision:", "Reject H0 -> parameters differ across regimes"
+      if p_value < 0.05 else "Fail to reject H0 -> no evidence of instability")
+
+# ---- Save for the figure script ----
+tab.to_csv("stage24_params.csv")
+pd.DataFrame({"LR": [LR], "df": [k], "p_value": [p_value]}).to_csv("stage24_lr.csv", index=False)
+pd.DataFrame({"Full": full.std_err, "Pre": pre.std_err, "Post": post.std_err}).to_csv("stage24_se.csv")
+print("\nSaved: stage24_params.csv, stage24_se.csv, stage24_lr.csv")
